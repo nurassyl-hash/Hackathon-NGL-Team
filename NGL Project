@@ -1,0 +1,444 @@
+<!Doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NGL Qala AI</title>
+<script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=D9o3OaTiBrRkhDduBMjbv1bMwbdyJL3kxa2M5ENjFsu96Zm4UrV41LQCL6Kc4Ae9kHLZ4raWd_XWMEAIzC1BDJ4Ksmt0qRAKIPMJ1tmlHI1bRnlCbWZPUL_ntABbVNR6OD3GaEDfVdUZQlXaFin23I7Wxq2Dupof-WJ0Krv8TRXpBEoU2LKvizK9JOadcmCNZ0JC4TNICmi9GCWlj2lBb67NfOZdPtZmhS_hBrWdmHvYrzFIj26Epnf0BlW1ShzbZL2kTSRr0WWzzIqhRtT4Qw" charset="UTF-8"></script><style>
+body{margin:0;font-family:Arial,sans-serif;background:#f5f5f5;color:#222}
+.top{background:#fff;border-bottom:1px solid #ddd;padding:16px 20px}
+.top h1{margin:0 0 6px 0;font-size:28px}
+.top p{margin:0;color:#666}
+.container{max-width:1100px;margin:0 auto;padding:20px}
+.tabs{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.tab-btn{padding:10px 14px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer}
+.tab-btn.active{background:#e8f1ff;border-color:#7aa7ff;color:#1d4ed8;font-weight:bold}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+select,button{padding:9px 12px;border:1px solid #ccc;border-radius:8px;background:white}
+.refresh-btn{background:#2563eb;color:#fff;border-color:#2563eb;cursor:pointer}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.card{background:#fff;border:1px solid #ddd;border-radius:12px;padding:14px}
+.kpi-title{color:#666;font-size:12px;margin-bottom:8px}
+.kpi-value{font-size:24px;font-weight:bold}
+.badge{display:inline-block;margin-top:8px;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:bold}
+.red{background:#fee2e2;color:#b91c1c}
+.yellow{background:#fef3c7;color:#b45309}
+.green{background:#dcfce7;color:#15803d}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.street-item{border:1px solid #ddd;border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer;background:#fff}
+.street-item.active{border-color:#7aa7ff;background:#eef5ff}
+.street-item h4{margin:0 0 8px 0}
+.street-item p{margin:4px 0;color:#666;font-size:14px}
+.ai-box{line-height:1.6}
+.ai-part{border:1px solid #ddd;border-radius:10px;padding:12px;margin-bottom:10px;background:#fafafa}
+.chart-box{border:1px solid #ddd;border-radius:10px;background:#fff}
+svg{width:100%;height:220px;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #ddd;padding:10px 8px;text-align:left;vertical-align:top}
+th{color:#666;font-weight:600}
+.note{margin-top:12px;padding:10px;border:1px dashed #ccc;border-radius:10px;color:#666;background:#fafafa;font-size:13px}
+.hidden{display:none}
+@media (max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+@media (max-width:520px){.kpi-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>NGL Qala AI</h1>
+  <p>Простой MVP: анализ транспорта и экологии в Алматы</p>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="overview">Обзор</button>
+    <button class="tab-btn" data-tab="transport">Транспорт</button>
+    <button class="tab-btn" data-tab="ecology">Экология</button>
+  </div>
+
+  <div class="controls">
+    <label for="streetSelect">Улица:</label>
+    <select id="streetSelect"></select>
+    <button class="refresh-btn" id="refreshBtn">Обновить анализ</button>
+    <span id="updateTime" style="color:#666;"></span>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="card">
+      <div class="kpi-title">Загруженность</div>
+      <div class="kpi-value" id="trafficKpi">-</div>
+      <div class="badge" id="trafficBadge">-</div>
+    </div>
+    <div class="card">
+      <div class="kpi-title">Средняя скорость</div>
+      <div class="kpi-value" id="speedKpi">-</div>
+      <div class="badge" id="speedBadge">-</div>
+    </div>
+    <div class="card">
+      <div class="kpi-title">AQI</div>
+      <div class="kpi-value" id="aqiKpi">-</div>
+      <div class="badge" id="aqiBadge">-</div>
+    </div>
+    <div class="card">
+      <div class="kpi-title">Часы пик</div>
+      <div class="kpi-value" id="peakKpi">-</div>
+      <div class="badge yellow">По времени</div>
+    </div>
+  </div>
+
+  <section id="overview" class="tab-panel">
+    <div class="grid">
+      <div class="card">
+        <h3>Улицы</h3>
+        <div id="streetList"></div>
+      </div>
+      <div class="card">
+        <h3>AI-анализ</h3>
+        <div class="ai-box" id="overviewAi"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="transport" class="tab-panel hidden">
+    <div class="grid">
+      <div class="card">
+        <h3>Транспортная статистика</h3>
+        <div class="chart-box"><svg id="trafficChart" viewBox="0 0 520 220"></svg></div>
+        <div class="note" id="transportText"></div>
+      </div>
+      <div class="card">
+        <h3>Частота пробок по времени</h3>
+        <table>
+          <thead>
+            <tr><th>Время</th><th>Частота</th><th>Оценка</th></tr>
+          </thead>
+          <tbody id="trafficTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="ecology" class="tab-panel hidden">
+    <div class="grid">
+      <div class="card">
+        <h3>Экологическая статистика</h3>
+        <div class="chart-box"><svg id="aqiChart" viewBox="0 0 520 220"></svg></div>
+        <div class="note" id="ecologyText"></div>
+      </div>
+      <div class="card">
+        <h3>AI-рекомендации</h3>
+        <div class="ai-box" id="ecoAi"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="note">Эта версия работает офлайн и использует демонстрационные данные. При желании позже можно подключить реальный API.</div>
+</div>
+
+<script>
+const streets = [
+  {
+    name: "пр. Аль-Фараби",
+    district: "Бостандыкский",
+    traffic: 87,
+    speed: 19,
+    aqi: 131,
+    peak: "08:00–09:30, 18:00–19:30",
+    trafficByHour: [42, 58, 75, 87, 79, 69, 83, 77],
+    aqiByHour: [62, 74, 91, 131, 120, 104, 112, 108],
+    frequency: [
+      ["07:00–08:00", "часто", "средняя"],
+      ["08:00–09:30", "очень часто", "высокая"],
+      ["12:00–13:00", "иногда", "низкая"],
+      ["18:00–19:30", "очень часто", "высокая"]
+    ]
+  },
+  {
+    name: "ул. Толе би",
+    district: "Алмалинский",
+    traffic: 73,
+    speed: 27,
+    aqi: 102,
+    peak: "08:00–09:00, 17:30–19:00",
+    trafficByHour: [35, 49, 62, 73, 66, 58, 71, 64],
+    aqiByHour: [54, 61, 73, 102, 95, 88, 90, 86],
+    frequency: [
+      ["07:00–08:00", "иногда", "низкая"],
+      ["08:00–09:00", "часто", "средняя"],
+      ["13:00–14:00", "редко", "низкая"],
+      ["17:30–19:00", "часто", "средняя"]
+    ]
+  },
+  {
+    name: "пр. Абая",
+    district: "Ауэзовский",
+    traffic: 80,
+    speed: 24,
+    aqi: 114,
+    peak: "08:00–09:00, 18:00–19:00",
+    trafficByHour: [38, 55, 69, 80, 74, 67, 79, 71],
+    aqiByHour: [56, 68, 79, 114, 109, 96, 103, 97],
+    frequency: [
+      ["07:00–08:00", "часто", "средняя"],
+      ["08:00–09:00", "часто", "высокая"],
+      ["12:00–13:00", "иногда", "низкая"],
+      ["18:00–19:00", "часто", "высокая"]
+    ]
+  },
+  {
+    name: "ул. Саина",
+    district: "Ауэзовский",
+    traffic: 78,
+    speed: 25,
+    aqi: 97,
+    peak: "07:30–09:00, 18:00–19:00",
+    trafficByHour: [33, 47, 60, 78, 70, 61, 76, 68],
+    aqiByHour: [49, 58, 69, 97, 91, 80, 85, 81],
+    frequency: [
+      ["07:30–09:00", "часто", "средняя"],
+      ["11:00–12:00", "редко", "низкая"],
+      ["15:00–16:00", "иногда", "низкая"],
+      ["18:00–19:00", "часто", "средняя"]
+    ]
+  }
+];
+
+let currentStreet = 0;
+
+function getNow() {
+  const d = new Date();
+  return d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+}
+
+function setBadge(el, type, text) {
+  el.className = "badge " + type;
+  el.textContent = text;
+}
+
+function getTrafficStatus(value) {
+  if (value >= 85) return ["red", "Критично"];
+  if (value >= 70) return ["yellow", "Высокая"];
+  return ["green", "Норма"];
+}
+
+function getSpeedStatus(value) {
+  if (value < 22) return ["red", "Очень низкая"];
+  if (value < 28) return ["yellow", "Ниже нормы"];
+  return ["green", "Норма"];
+}
+
+function getAqiStatus(value) {
+  if (value >= 120) return ["red", "Плохой воздух"];
+  if (value >= 90) return ["yellow", "Умеренно"];
+  return ["green", "Норма"];
+}
+
+function fillStreetSelect() {
+  const select = document.getElementById("streetSelect");
+  select.innerHTML = "";
+  streets.forEach(function(street, index) {
+    const option = document.createElement("option");
+    option.value = index;
+    option.textContent = street.name;
+    select.appendChild(option);
+  });
+}
+
+function renderStreetCards() {
+  const list = document.getElementById("streetList");
+  list.innerHTML = "";
+  streets.forEach(function(street, index) {
+    const item = document.createElement("div");
+    item.className = "street-item" + (index === currentStreet ? " active" : "");
+    item.innerHTML =
+      "<h4>" + street.name + "</h4>" +
+      "<p>Район: " + street.district + "</p>" +
+      "<p>Загруженность: " + street.traffic + "% | Скорость: " + street.speed + " км/ч | AQI: " + street.aqi + "</p>";
+    item.onclick = function() {
+      currentStreet = index;
+      document.getElementById("streetSelect").value = index;
+      renderAll();
+    };
+    list.appendChild(item);
+  });
+}
+
+function renderKpi() {
+  const street = streets[currentStreet];
+  document.getElementById("trafficKpi").textContent = street.traffic + "%";
+  document.getElementById("speedKpi").textContent = street.speed + " км/ч";
+  document.getElementById("aqiKpi").textContent = street.aqi;
+  document.getElementById("peakKpi").textContent = street.peak;
+
+  const trafficStatus = getTrafficStatus(street.traffic);
+  const speedStatus = getSpeedStatus(street.speed);
+  const aqiStatus = getAqiStatus(street.aqi);
+
+  setBadge(document.getElementById("trafficBadge"), trafficStatus[0], trafficStatus[1]);
+  setBadge(document.getElementById("speedBadge"), speedStatus[0], speedStatus[1]);
+  setBadge(document.getElementById("aqiBadge"), aqiStatus[0], aqiStatus[1]);
+}
+
+function renderOverviewAi() {
+  const street = streets[currentStreet];
+  let critical = "средняя";
+  if (street.traffic >= 85 && street.aqi >= 120) critical = "высокая";
+  if (street.traffic < 70 && street.aqi < 95) critical = "низкая";
+
+  document.getElementById("overviewAi").innerHTML =
+    '<div class="ai-part"><b>Что происходит?</b><br>На ' + street.name + ' наблюдается повышенная нагрузка. Пробки чаще всего появляются в часы ' + street.peak + '. При этом растёт нагрузка на воздух.</div>' +
+    '<div class="ai-part"><b>Насколько это критично?</b><br>Критичность: <b>' + critical + '</b>. Сейчас скорость составляет ' + street.speed + ' км/ч, AQI — ' + street.aqi + '.</div>' +
+    '<div class="ai-part"><b>Что делать?</b><br>Усилить мониторинг в часы пик, перераспределить поток и учитывать экологический фактор при анализе транспортной ситуации.</div>';
+}
+
+function renderTransportTable() {
+  const street = streets[currentStreet];
+  const tbody = document.getElementById("trafficTable");
+  tbody.innerHTML = "";
+  street.frequency.forEach(function(row) {
+    const tr = document.createElement("tr");
+    const levelClass = row[2] === "высокая" ? "red" : row[2] === "средняя" ? "yellow" : "green";
+    tr.innerHTML = "<td>" + row[0] + "</td><td>" + row[1] + '</td><td><span class="badge ' + levelClass + '">' + row[2] + "</span></td>";
+    tbody.appendChild(tr);
+  });
+}
+
+function renderTransportText() {
+  const street = streets[currentStreet];
+  document.getElementById("transportText").innerHTML =
+    "AI-анализ показывает, что на <b>" + street.name + "</b> пробки чаще всего возникают в часы <b>" + street.peak + "</b>. При загруженности " + street.traffic + "% средняя скорость снижается до <b>" + street.speed + " км/ч</b>.";
+}
+
+function renderEcologyText() {
+  const street = streets[currentStreet];
+  let state = "стабильное";
+  if (street.aqi >= 120) state = "неблагоприятное";
+  else if (street.aqi >= 90) state = "умеренно неблагоприятное";
+
+  document.getElementById("ecologyText").innerHTML =
+    "На <b>" + street.name + "</b> качество воздуха оценивается как <b>" + state + "</b>. В часы пик AQI поднимается до <b>" + street.aqi + "</b>.";
+}
+
+function renderEcoAi() {
+  const street = streets[currentStreet];
+  document.getElementById("ecoAi").innerHTML =
+    '<div class="ai-part"><b>Вывод</b><br>Чем выше нагрузка на ' + street.name + ', тем выше риск ухудшения качества воздуха.</div>' +
+    '<div class="ai-part"><b>Рекомендация</b><br>Следить за улицей в периоды ' + street.peak + ' и учитывать влияние пробок на экологию.</div>' +
+    '<div class="ai-part"><b>Обновление</b><br>Сейчас используется демонстрационное автообновление данных.</div>';
+}
+
+function drawLine(svgId, values, color, unit) {
+  const svg = document.getElementById(svgId);
+  const labels = ["06", "08", "10", "12", "14", "16", "18", "20"];
+  const width = 520, height = 220, left = 45, right = 15, top = 15, bottom = 35;
+  const min = Math.min.apply(null, values) - 10;
+  const max = Math.max.apply(null, values) + 10;
+
+  function x(index) {
+    return left + index * (width - left - right) / (values.length - 1);
+  }
+  function y(value) {
+    return height - bottom - ((value - min) / (max - min)) * (height - top - bottom);
+  }
+
+  let grid = "";
+  for (let i = 0; i < 5; i++) {
+    const gy = top + i * (height - top - bottom) / 4;
+    grid += '<line x1="' + left + '" y1="' + gy + '" x2="' + (width - right) + '" y2="' + gy + '" stroke="#e5e7eb" />';
+  }
+
+  let path = "";
+  for (let i = 0; i < values.length; i++) {
+    path += (i === 0 ? "M" : "L") + x(i) + " " + y(values[i]) + " ";
+  }
+
+  let dots = "";
+  for (let i = 0; i < values.length; i++) {
+    dots += '<circle cx="' + x(i) + '" cy="' + y(values[i]) + '" r="4" fill="' + color + '" />';
+  }
+
+  let xLabels = "";
+  for (let i = 0; i < labels.length; i++) {
+    xLabels += '<text x="' + x(i) + '" y="' + (height - 10) + '" font-size="12" text-anchor="middle" fill="#666">' + labels[i] + ':00</text>';
+  }
+
+  let yLabels = "";
+  for (let i = 0; i < 5; i++) {
+    const value = Math.round(max - i * (max - min) / 4);
+    const yy = top + i * (height - top - bottom) / 4 + 4;
+    yLabels += '<text x="' + (left - 8) + '" y="' + yy + '" font-size="12" text-anchor="end" fill="#666">' + value + '</text>';
+  }
+
+  svg.innerHTML =
+    '<rect x="0" y="0" width="' + width + '" height="' + height + '" fill="white" />' +
+    grid +
+    '<line x1="' + left + '" y1="' + (height - bottom) + '" x2="' + (width - right) + '" y2="' + (height - bottom) + '" stroke="#9ca3af" />' +
+    '<line x1="' + left + '" y1="' + top + '" x2="' + left + '" y2="' + (height - bottom) + '" stroke="#9ca3af" />' +
+    '<path d="' + path + '" fill="none" stroke="' + color + '" stroke-width="3" />' +
+    dots + xLabels + yLabels +
+    '<text x="' + (width - right) + '" y="' + (top + 10) + '" text-anchor="end" font-size="12" fill="#666">' + unit + '</text>';
+}
+
+function renderCharts() {
+  drawLine("trafficChart", streets[currentStreet].trafficByHour, "#2563eb", "%");
+  drawLine("aqiChart", streets[currentStreet].aqiByHour, "#15803d", "AQI");
+}
+
+function renderUpdateTime() {
+  document.getElementById("updateTime").textContent = "Последнее обновление: " + getNow();
+}
+
+function renderAll() {
+  renderStreetCards();
+  renderKpi();
+  renderOverviewAi();
+  renderTransportTable();
+  renderTransportText();
+  renderEcologyText();
+  renderEcoAi();
+  renderCharts();
+  renderUpdateTime();
+}
+
+function simulateUpdate() {
+  streets.forEach(function(street) {
+    street.traffic = Math.max(45, Math.min(95, street.traffic + Math.floor(Math.random() * 7) - 3));
+    street.speed = Math.max(15, Math.min(40, street.speed + Math.floor(Math.random() * 5) - 2));
+    street.aqi = Math.max(55, Math.min(155, street.aqi + Math.floor(Math.random() * 9) - 4));
+    street.trafficByHour = street.trafficByHour.map(function(v) {
+      return Math.max(20, Math.min(95, v + Math.floor(Math.random() * 7) - 3));
+    });
+    street.aqiByHour = street.aqiByHour.map(function(v) {
+      return Math.max(40, Math.min(155, v + Math.floor(Math.random() * 9) - 4));
+    });
+  });
+  renderAll();
+}
+
+document.getElementById("streetSelect").addEventListener("change", function(e) {
+  currentStreet = Number(e.target.value);
+  renderAll();
+});
+
+document.getElementById("refreshBtn").addEventListener("click", function() {
+  simulateUpdate();
+});
+
+document.querySelectorAll(".tab-btn").forEach(function(button) {
+  button.addEventListener("click", function() {
+    document.querySelectorAll(".tab-btn").forEach(function(btn) {
+      btn.classList.remove("active");
+    });
+    document.querySelectorAll(".tab-panel").forEach(function(panel) {
+      panel.classList.add("hidden");
+    });
+    button.classList.add("active");
+    document.getElementById(button.dataset.tab).classList.remove("hidden");
+  });
+});
+
+fillStreetSelect();
+renderAll();
+setInterval(simulateUpdate, 30000);
+</script>
+</body>
+</html>
